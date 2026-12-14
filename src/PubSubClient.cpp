@@ -20,6 +20,9 @@
  *
  * vTaskDelay(1) rather than delay(1): the intent is one tick, and delay(ms) maps to
  * vTaskDelay(ms / portTICK_PERIOD_MS), which rounds down to zero below a 1 kHz tick.
+ *
+ * FIXME: find a way to avoid relying on the architecture; RP2040 and others may also use
+ * FreeRTOS.
  */
 #if defined(ARDUINO_ARCH_ESP32) || defined(ESP32)
 #define PUBSUB_WAIT_YIELD() vTaskDelay(1)
