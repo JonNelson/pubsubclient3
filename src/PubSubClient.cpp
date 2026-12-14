@@ -132,8 +132,12 @@ PubSubClient::~PubSubClient() {
 
 bool PubSubClient::connect(const char* id, const char* user, const char* pass, const char* willTopic, uint8_t willQos, bool willRetain,
                            const char* willMessage, bool cleanSession) {
-    if (!_client) return false;  // do not crash if client not set
-    if (!_buffer) return false;  // do not crash if buffer allocation failed at construction
+    if (!_client) {
+        return false;  // do not crash if client not set
+    }
+    if (!_buffer) {
+        return false;  // do not crash if buffer allocation failed at construction
+    }
     if (!connected()) {
         int result = 0;
 
@@ -237,8 +241,12 @@ bool PubSubClient::connect(const char* id, const char* user, const char* pass, c
 }
 
 bool PubSubClient::connected() {
-    if (!_client) return false;
-    if (!_buffer) return false;  // we can't be connected if we don't have a buffer to read into
+    if (!_client) {
+        return false;
+    }
+    if (!_buffer) {
+        return false;  // we can't be connected if we don't have a buffer to read into
+    }
 
     if (_client->connected()) {
         return (_state == MQTT_CONNECTED);
@@ -275,7 +283,9 @@ void PubSubClient::disconnect() {
  * @return true if byte was read, false if socketTimeout occurred or _client was not set.
  */
 bool PubSubClient::readByte(uint8_t* result) {
-    if (!_client) return false;  // do not crash if client not set
+    if (!_client) {
+        return false;  // do not crash if client not set
+    }
 
     unsigned long previousMillis = millis();
     while (!_client->available()) {
@@ -316,7 +326,9 @@ bool PubSubClient::readByte(uint8_t* result, size_t* pos) {
  */
 size_t PubSubClient::readPacket(uint8_t* hdrLen) {
     size_t len = 0;
-    if (!readByte(_buffer, &len)) return 0;
+    if (!readByte(_buffer, &len)) {
+        return 0;
+    }
     bool isPublish = (_buffer[0] & 0xF0) == MQTTPUBLISH;
     uint32_t multiplier = 1;
     size_t length = 0;
@@ -332,7 +344,9 @@ size_t PubSubClient::readPacket(uint8_t* hdrLen) {
             _client->stop();
             return 0;
         }
-        if (!readByte(&digit)) return 0;
+        if (!readByte(&digit)) {
+            return 0;
+        }
         _buffer[len++] = digit;
         length += (digit & 0x7F) * multiplier;  // length is coded in the lower 7 bits
         multiplier <<= 7;                       // multiplier *= 128
@@ -343,8 +357,12 @@ size_t PubSubClient::readPacket(uint8_t* hdrLen) {
 
     if (isPublish) {
         // Read in topic length to calculate bytes to skip over for Stream writing
-        if (!readByte(_buffer, &len)) return 0;
-        if (!readByte(_buffer, &len)) return 0;
+        if (!readByte(_buffer, &len)) {
+            return 0;
+        }
+        if (!readByte(_buffer, &len)) {
+            return 0;
+        }
         skip = (_buffer[*hdrLen + 1] << 8) + _buffer[*hdrLen + 2];
         start = 2;
         if (MQTT_HDR_GET_QOS(_buffer[0]) > MQTT_QOS0) {
@@ -355,7 +373,9 @@ size_t PubSubClient::readPacket(uint8_t* hdrLen) {
     size_t idx = len;
 
     for (size_t i = start; i < length; i++) {
-        if (!readByte(&digit)) return 0;
+        if (!readByte(&digit)) {
+            return 0;
+        }
         if (_stream) {
             if (isPublish && (idx - *hdrLen - 2 > skip)) {
                 _stream->write(digit);
@@ -610,11 +630,15 @@ bool PubSubClient::publish_P(const __FlashStringHelper* topic, const uint8_t* pa
  * false If the publish failed, either connection lost or message too large.
  */
 bool PubSubClient::beginPublishImpl(bool progmem, const char* topic, size_t plength, uint8_t qos, bool retained) {
-    if (!topic) return false;
+    if (!topic) {
+        return false;
+    }
 
     // get topic length depending on storage (RAM vs PROGMEM)
     size_t topicLen = progmem ? strlen_P(topic) : strlen(topic);
-    if (topicLen == 0) return false;  // empty topic is not allowed
+    if (topicLen == 0) {
+        return false;  // empty topic is not allowed
+    }
 
     if (qos > MQTT_QOS2) {  // only valid QoS supported
         ERROR_PSC_PRINTF_P("%s called with invalid QoS %u\n", __FUNCTION__, qos);
@@ -638,7 +662,9 @@ bool PubSubClient::beginPublishImpl(bool progmem, const char* topic, size_t plen
         // we now know the length of the topic string (length + 2 bytes signalling the length) and can build the variable header information
         const uint8_t header = MQTTPUBLISH | MQTT_QOS_GET_HDR(qos) | (retained ? MQTTRETAINED : 0);
         uint8_t hdrLen = buildHeader(header, topicLen + nextMsgLen + plength);
-        if (hdrLen == 0) return false;  // exit here in case of header generation failure
+        if (hdrLen == 0) {
+            return false;  // exit here in case of header generation failure
+        }
         // as the header length is variable, it starts at MQTT_MAX_HEADER_SIZE - hdrLen (see buildHeader() documentation)
         if (!tryWrite(_buffer + (MQTT_MAX_HEADER_SIZE - hdrLen), hdrLen + topicLen + nextMsgLen)) {
             return false;
@@ -830,7 +856,9 @@ size_t PubSubClient::writeBuffer(size_t pos, size_t size) {
  * @return New position in the internal buffer (pos + 2 + string length), or pos if a buffer overrun would occur or the string is a nullptr.
  */
 size_t PubSubClient::writeStringImpl(bool progmem, const char* string, size_t pos) {
-    if (!string) return pos;
+    if (!string) {
+        return pos;
+    }
 
     size_t sLen = progmem ? strlen_P(string) : strlen(string);
     if ((pos + 2 + sLen <= _bufferSize) && (sLen <= 0xFFFF)) {
@@ -894,7 +922,9 @@ size_t PubSubClient::appendBuffer(uint8_t data) {
     _publishRemaining--;
     _buffer[_bufferWritePos++] = data;
     if (_bufferWritePos >= _bufferSize) {
-        if (flushBuffer() == 0) return 0;
+        if (flushBuffer() == 0) {
+            return 0;
+        }
     }
     return 1;
 }
@@ -923,8 +953,12 @@ size_t PubSubClient::flushBuffer() {
  * false If sending the subscribe failed, either connection lost or message too large.
  */
 bool PubSubClient::subscribeImpl(bool progmem, const char* topic, uint8_t qos) {
-    if (!topic) return false;
-    if (qos > MQTT_QOS1) return false;  // only QoS 0 and 1 supported
+    if (!topic) {
+        return false;
+    }
+    if (qos > MQTT_QOS1) {
+        return false;  // only QoS 0 and 1 supported
+    }
 
     // get topic length depending on storage (RAM vs PROGMEM)
     size_t topicLen = progmem ? strnlen_P(topic, _bufferSize) : strnlen(topic, _bufferSize);
@@ -951,7 +985,9 @@ bool PubSubClient::subscribeImpl(bool progmem, const char* topic, uint8_t qos) {
  * false If sending the unsubscribe failed, either connection lost or message too large.
  */
 bool PubSubClient::unsubscribeImpl(bool progmem, const char* topic) {
-    if (!topic) return false;
+    if (!topic) {
+        return false;
+    }
 
     // get topic length depending on storage (RAM vs PROGMEM)
     size_t topicLen = progmem ? strnlen_P(topic, _bufferSize) : strnlen(topic, _bufferSize);
@@ -1014,7 +1050,9 @@ PubSubClient& PubSubClient::setStream(Stream& stream) {
 }
 
 bool PubSubClient::setBufferSize(size_t size) {
-    if (_bufferSize == size) return true;  // if size is unchanged, do nothing and return true
+    if (_bufferSize == size) {
+        return true;  // if size is unchanged, do nothing and return true
+    }
     // TODO: Adding a check for MQTT_CONNECTED would break the current setBufferSize() behavior. Implement with PubSubClient3 V4.
     // if (_state == MQTT_CONNECTED) return false;  // only allow to change the buffer size if the client is not connected
     if (size == 0) {
