@@ -1013,14 +1013,22 @@ size_t PubSubClient::getBufferSize() {
     return _bufferSize;
 }
 
+PubSubClient& PubSubClient::setKeepAliveMillis(uint16_t keepAlive) {
+    _keepAliveMillis = keepAlive;
+    return *this;
+}
+
 PubSubClient& PubSubClient::setKeepAlive(uint16_t keepAlive) {
-    _keepAliveMillis = keepAlive * 1000UL;
+    return setKeepAliveMillis(keepAlive * 1000UL);
+}
+
+PubSubClient& PubSubClient::setSocketTimeoutMillis(uint16_t timeout) {
+    _socketTimeoutMillis = timeout;
     return *this;
 }
 
 PubSubClient& PubSubClient::setSocketTimeout(uint16_t timeout) {
-    _socketTimeoutMillis = timeout * 1000UL;
-    return *this;
+    return setSocketTimeoutMillis(timeout * 1000UL);
 }
 
 int PubSubClient::state() {
