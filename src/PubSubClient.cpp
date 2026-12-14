@@ -715,14 +715,18 @@ size_t PubSubClient::write(uint8_t data) {
 
 size_t PubSubClient::write(const uint8_t* buf, size_t size) {
     for (size_t i = 0; i < size; i++) {
-        if (appendBuffer(buf[i]) == 0) return i;
+        if (appendBuffer(buf[i]) == 0) {
+            return i;
+        }
     }
     return size;
 }
 
 size_t PubSubClient::write_P(const uint8_t* buf, size_t size) {
     for (size_t i = 0; i < size; i++) {
-        if (appendBuffer(static_cast<uint8_t> pgm_read_byte_near(buf + i)) == 0) return i;
+        if (appendBuffer(static_cast<uint8_t> pgm_read_byte_near(buf + i)) == 0) {
+            return i;
+        }
     }
     return size;
 }
@@ -737,7 +741,9 @@ size_t PubSubClient::write_P(const uint8_t* buf, size_t size) {
  */
 bool PubSubClient::writeControlPacket(uint8_t header, size_t length) {
     uint8_t hdrLen = buildHeader(header, length);
-    if (hdrLen == 0) return false;  // exit here in case of header generation failure
+    if (hdrLen == 0) {
+        return false;  // exit here in case of header generation failure
+    }
 
     return writeBuffer(MQTT_MAX_HEADER_SIZE - hdrLen, hdrLen + length);
 }
