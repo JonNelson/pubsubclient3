@@ -450,8 +450,12 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
             break;
         case MQTTPUBACK:
             // MQTT Publish Acknowledgment (QoS 1 publish received): See section 3.4 MQTT v3.1.1 protocol specification
-            if (length < 4) {
-                ERROR_PSC_PRINTF_P("%s: Received PUBACK packet with length %zu, expected at least 4 bytes\n", __FUNCTION__, length);
+            if (length != 4) {
+                ERROR_PSC_PRINTF_P("%s: Received PUBACK packet with length %zu, expected precisely 4 bytes\n", __FUNCTION__, length);
+                return false;
+            }
+            if (_buffer[1] != 0x2) {
+                ERROR_PSC_PRINTF_P("%s: Received PUBACK packet with variable length header %zu, expected a value of 2.\n", __FUNCTION__, _buffer[1]);
                 return false;
             }
             // No further action here, as resending is not supported.
@@ -459,8 +463,12 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
         case MQTTPUBREC:
             // MQTT Publish Received (QoS 2 publisher handshake, part 1): broker acknowledges our QoS 2 PUBLISH.
             // See section 3.5 MQTT v3.1.1 protocol specification.
-            if (length < 4) {
-                ERROR_PSC_PRINTF_P("%s: Received PUBREC packet with length %zu, expected at least 4 bytes\n", __FUNCTION__, length);
+            if (length != 4) {
+                ERROR_PSC_PRINTF_P("%s: Received PUBREC packet with length %zu, expected precisely 4 bytes\n", __FUNCTION__, length);
+                return false;
+            }
+            if (_buffer[1] != 0x2) {
+                ERROR_PSC_PRINTF_P("%s: Received PUBREC packet with variable length header %zu, expected a value of 2.\n", __FUNCTION__, _buffer[1]);
                 return false;
             }
             // MQTT Publish Release (QoS 2 publisher handshake, part 2): See section 3.6 MQTT v3.1.1 protocol specification
@@ -471,8 +479,12 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
         case MQTTPUBREL:
             // MQTT Publish Release (QoS 2 subscriber handshake, part 2): broker releases the message to us.
             // See section 3.6 MQTT v3.1.1 protocol specification.
-            if (length < 4) {
-                ERROR_PSC_PRINTF_P("%s: Received PUBREL packet with length %zu, expected at least 4 bytes\n", __FUNCTION__, length);
+            if (length != 4) {
+                ERROR_PSC_PRINTF_P("%s: Received PUBREL packet with length %zu, expected precisely 4 bytes\n", __FUNCTION__, length);
+                return false;
+            }
+            if (_buffer[1] != 0x2) {
+                ERROR_PSC_PRINTF_P("%s: Received PUBREL packet with variable length header %zu, expected a value of 2.\n", __FUNCTION__, _buffer[1]);
                 return false;
             }
             // MQTT Publish Complete (QoS 2 subscriber handshake, part 3): See section 3.7 MQTT v3.1.1 protocol specification
@@ -483,8 +495,12 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
         case MQTTPUBCOMP:
             // MQTT Publish Complete (QoS 2 publisher handshake, part 3): broker confirms delivery of our QoS 2 PUBLISH.
             // See section 3.7 MQTT v3.1.1 protocol specification.
-            if (length < 4) {
-                ERROR_PSC_PRINTF_P("%s: Received PUBCOMP packet with length %zu, expected at least 4 bytes\n", __FUNCTION__, length);
+            if (length != 4) {
+                ERROR_PSC_PRINTF_P("%s: Received PUBCOMP packet with length %zu, expected precisely 4 bytes\n", __FUNCTION__, length);
+                return false;
+            }
+            if (_buffer[1] != 0x2) {
+                ERROR_PSC_PRINTF_P("%s: Received PUBCOMP packet with variable length header %zu, expected a value of 2.\n", __FUNCTION__, _buffer[1]);
                 return false;
             }
             // No further action here, as resending is not supported.
