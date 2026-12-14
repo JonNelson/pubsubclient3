@@ -515,9 +515,9 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
 }
 
 bool PubSubClient::loop() {
-    if (!connected()) return false;
-
-    bool ret = true;
+    if (!connected()) {
+        return false;
+    }
     const unsigned long t = millis();
     if (_keepAliveMillis && ((t - _lastInActivity > _keepAliveMillis) || (t - _lastOutActivity > _keepAliveMillis))) {
         if (_pingOutstanding) {
@@ -559,7 +559,7 @@ bool PubSubClient::loop() {
             return false;
         }
     }
-    return ret;
+    return true;
 }
 
 bool PubSubClient::publish(const char* topic, const uint8_t* payload, size_t plength, uint8_t qos, bool retained) {
