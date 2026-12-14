@@ -657,20 +657,23 @@ bool PubSubClient::endPublish() {
         return false;
     }
     _publishing = false;
-    if (connected()) {
-        if (_bufferWritePos > 0) {
-            // still data in the _buffer to be sent (a failed write already closed the connection)
-            if (flushBuffer() == 0) return false;
-        }
-        if (_publishRemaining != 0) {
-            // fewer bytes than announced in the header: the broker would read the next packet as the end of this one
-            ERROR_PSC_PRINTF_P("%s: %zu payload bytes missing, closing the connection\n", __FUNCTION__, _publishRemaining);
-            abortConnection();
+    if (!connected()) {
+        return false;
+    }
+
+    if (_bufferWritePos > 0) {
+        // still data in the _buffer to be sent (a failed write already closed the connection)
+        if (flushBuffer() == 0) {
             return false;
         }
-        return true;
     }
-    return false;
+    if (_publishRemaining != 0) {
+        // fewer bytes than announced in the header: the broker would read the next packet as the end of this one
+        ERROR_PSC_PRINTF_P("%s: %zu payload bytes missing, closing the connection\n", __FUNCTION__, _publishRemaining);
+        abortConnection();
+        return false;
+    }
+    return true;
 }
 
 /**
