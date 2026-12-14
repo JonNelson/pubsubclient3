@@ -521,8 +521,9 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
 }
 
 bool PubSubClient::loop() {
-    if (!connected()) return false;
-
+    if (!connected()) {
+        return false;
+    }
     const unsigned long t = millis();
     if (_keepAliveMillis && ((t - _lastInActivity > _keepAliveMillis) || (t - _lastOutActivity > _keepAliveMillis))) {
         if (_pingOutstanding) {
