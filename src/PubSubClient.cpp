@@ -640,30 +640,31 @@ bool PubSubClient::beginPublishImpl(bool progmem, const char* topic, size_t plen
 
     const size_t nextMsgLen = (qos > MQTT_QOS0) ? 2 : 0;  // add 2 bytes for nextMsgId if QoS > 0
     // check if the header, the topic (including 2 length bytes) and nextMsgId fit into the _buffer
-    if (connected() && (MQTT_MAX_HEADER_SIZE + topicLen + 2 + nextMsgLen <= _bufferSize)) {
-        // first write the topic at the end of the maximal variable header (MQTT_MAX_HEADER_SIZE) to the _buffer
-        topicLen = writeStringImpl(progmem, topic, MQTT_MAX_HEADER_SIZE) - MQTT_MAX_HEADER_SIZE;
-        if (qos > MQTT_QOS0) {
-            // if QoS 1 or 2, we need to send the nextMsgId (packet identifier) after topic
-            writeNextMsgId(MQTT_MAX_HEADER_SIZE + topicLen);
-        }
-        // we now know the length of the topic string (length + 2 bytes signalling the length) and can build the variable header information
-        const uint8_t header = MQTTPUBLISH | MQTT_QOS_GET_HDR(qos) | (retained ? MQTTRETAINED : 0);
-        uint8_t hdrLen = buildHeader(header, topicLen + nextMsgLen + plength);
-        if (hdrLen == 0) {
-            return false;  // exit here in case of header generation failure
-        }
-        // as the header length is variable, it starts at MQTT_MAX_HEADER_SIZE - hdrLen (see buildHeader() documentation)
-        if (!tryWrite(_buffer + (MQTT_MAX_HEADER_SIZE - hdrLen), hdrLen + topicLen + nextMsgLen)) {
-            return false;
-        }
-        // the payload (plength bytes) is now expected by write() then endPublish()
-        _bufferWritePos = 0;
-        _publishRemaining = plength;
-        _publishing = true;
-        return true;
+    if (!connected() || (MQTT_MAX_HEADER_SIZE + topicLen + 2 + nextMsgLen > _bufferSize)) {
+        return false;
     }
-    return false;
+
+    // first write the topic at the end of the maximal variable header (MQTT_MAX_HEADER_SIZE) to the _buffer
+    topicLen = writeStringImpl(progmem, topic, MQTT_MAX_HEADER_SIZE) - MQTT_MAX_HEADER_SIZE;
+    if (qos > MQTT_QOS0) {
+        // if QoS 1 or 2, we need to send the nextMsgId (packet identifier) after topic
+        writeNextMsgId(MQTT_MAX_HEADER_SIZE + topicLen);
+    }
+    // we now know the length of the topic string (length + 2 bytes signalling the length) and can build the variable header information
+    const uint8_t header = MQTTPUBLISH | MQTT_QOS_GET_HDR(qos) | (retained ? MQTTRETAINED : 0);
+    uint8_t hdrLen = buildHeader(header, topicLen + nextMsgLen + plength);
+    if (hdrLen == 0) {
+        return false;  // exit here in case of header generation failure
+    }
+    // as the header length is variable, it starts at MQTT_MAX_HEADER_SIZE - hdrLen (see buildHeader() documentation)
+    if (!tryWrite(_buffer + (MQTT_MAX_HEADER_SIZE - hdrLen), hdrLen + topicLen + nextMsgLen)) {
+        return false;
+    }
+    // the payload (plength bytes) is now expected by write() then endPublish()
+    _bufferWritePos = 0;
+    _publishRemaining = plength;
+    _publishing = true;
+    return true;
 }
 
 bool PubSubClient::endPublish() {
